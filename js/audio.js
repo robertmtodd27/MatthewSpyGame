@@ -33,8 +33,12 @@ const Sound = (() => {
   const minor = [0, 0, 2, 3, 5, 7], major = [0, 0, 2, 4, 5, 7];
   const sneak = [_,_,12,_,_,11,_,_, 7,_,_,_,_,_,_,_, _,_,12,_,_,14,_,15, 14,_,11,_,_,_,_,_];
   const walk = [0,_,0,7,_,10,_,7], roots = [0,0,0,0,5,0,-5,-5];
-  function play(name, zone = 0) {
-    song = name ? { name, zone, key: [57, 55, 59, 57][zone], bpm: name === 'boss' ? 176 : name === 'win' ? 168 : name === 'menu' ? 112 : [132, 140, 132, 148][zone] } : null;
+  // "God Rest Ye Merry, Gentlemen" (public domain), in quarter notes, for mission 2
+  const GR = [0,7,7,5, 3,2,0,-2, 0,2,3,5, 7,_,_,0, 0,7,7,5, 3,2,0,-2, 0,2,3,5, 7,_,_,7, 8,5,7,8, 10,12,7,5, 3,0,2,3, 5,_,3,5, 7,8,10,12, 7,5,3,2, 0,_,3,2, 0,_,_,_];
+  const GRoots = [0,0,0,-5,0,0,0,-5,-4,-2,0,5,3,-5,0,0];
+  function play(name, z = 0) {
+    const zone = z % 4;
+    song = name ? { name, zone, second: z > 3, key: [57, 55, 59, 57][zone], bpm: name === 'boss' ? 176 : name === 'win' ? 168 : name === 'menu' ? 112 : [132, 140, 132, 148][zone] } : null;
     step = 0; if (ac) next = ac.currentTime + .08;
   }
   function tick() {
@@ -43,6 +47,7 @@ const Sound = (() => {
     while (next < ac.currentTime + .15) { note(step++, next); next += 30 / song.bpm * (api.hurry ? .8 : 1); }
   }
   function note(i, t) {
+    if (song.second && song.name !== 'win') return note2(i, t);
     const win = song.name === 'win', k = song.key, e = i % 8;
     const bar = Math.floor(i / 8) % (win ? 8 : 16), tune = win || bar >= 8;
     const root = tune ? roots[bar % 8] : 0, b = walk[e];
@@ -57,7 +62,18 @@ const Sound = (() => {
     if (song.name === 'boss' && e % 4 === 0) tone('sine', 120, t, .12, .5, 45);
   }
 
+  function note2(i, t) {
+    const k = song.key - 2, e = i % 8, bar = Math.floor(i / 8) % 20, tune = bar >= 4, root = tune ? GRoots[bar - 4] : 0, b = walk[e];
+    if (b !== null) tone('triangle', hz(k - 12 + root + b), t, .2, .45);
+    if (tune) { const d = e % 2 ? null : GR[(bar - 4) * 4 + e / 2]; if (d !== null) { tone('square', hz(k + 12 + d), t, .3, .085); tone('triangle', hz(k + d), t, .25, .12); } }
+    else { const d = sneak[(bar % 4) * 8 + e]; if (d !== null) tone('sawtooth', hz(k + d), t, .18, .05); }
+    noise(t, .03, e % 2 ? .06 : .16, 8000);
+    if (e === 2 || e === 6) noise(t, .1, .22, 1800);
+    if (song.name === 'boss' && e % 4 === 0) tone('sine', 120, t, .12, .5, 45);
+  }
+
   const FX = {
+    hook: t => { tone('square', 700, t, .12, .1, 1700); noise(t, .05, .2, 4000); }, bump: t => { tone('square', 330, t, .1, .14, 520); }, tink: t => tone('triangle', 2100, t, .08, .2),
     jump: t => tone('square', 260, t, .16, .12, 620), shoot: t => { tone('square', 1100, t, .1, .08, 300); noise(t, .06, .15, 5000); },
     hit: t => noise(t, .12, .4, 1400), poof: t => { noise(t, .25, .5, 900); tone('square', 500, t, .2, .1, 90); },
     gift: t => { tone('square', 988, t, .08, .1); tone('square', 1319, t + .07, .16, .1); },

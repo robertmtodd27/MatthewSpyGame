@@ -35,7 +35,7 @@ button[aria-pressed=true]{background:var(--gold);color:#2a1a00;box-shadow:inset 
 .screen p{max-width:34em;font-size:clamp(13px,calc(var(--u)*1.7),18px);text-shadow:2px 2px 0 var(--night);white-space:pre-line}
 #title{justify-content:flex-start;padding-top:8vh}
 #title h1{font-size:clamp(24px,calc(var(--u)*6),68px);line-height:1.15;font-weight:400;text-shadow:5px 5px 0 var(--red),9px 9px 0 var(--night)}
-#title .go{margin-top:auto;margin-bottom:3vh}
+.picks{margin-top:auto;margin-bottom:2vh;align-items:stretch}
 #card{background:rgb(17 20 58/.72)}
 #win{padding-top:9vh}#win h2{margin-bottom:auto}
 #win p{background:rgb(17 20 58/.8);padding:10px 16px}
@@ -47,7 +47,14 @@ button[aria-pressed=true]{background:var(--gold);color:#2a1a00;box-shadow:inset 
 .folder ol{padding-left:3em}
 .orders{display:grid;gap:12px;align-content:center}
 .orders .row{justify-content:flex-start}
+.dial{display:grid;grid-template-columns:44px;justify-items:stretch;text-align:center}
+.dial button{padding:0;min-height:44px}.dial b{font-size:24px;font-weight:400;line-height:44px;background:var(--night);color:var(--gold)}
+#tagRow{align-items:center}
+#boards{display:grid;grid-template-columns:repeat(4,auto);gap:14px 26px}
+#boards h3{font-size:13px;font-weight:400;margin:0 0 6px;max-width:15em;line-height:1.5;color:var(--gold)}
+#boards ol{padding-left:2.6em;text-align:left;font-size:14px;line-height:1.8}.mark{background:var(--gold);color:#2a1a00}.mark::marker{color:var(--gold)}
+@media(max-width:1000px){#boards{grid-template-columns:repeat(2,auto)}}
 .agent{display:grid;gap:10px;align-content:start}
 #photo{width:clamp(110px,20vmin,170px);image-rendering:pixelated;background:#8fb7d9;border:8px solid #fffdf2;outline:3px solid #2b1c10}
-@media(max-width:620px){.folder{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}.agent{grid-template-columns:auto 1fr 1fr;align-items:center}#photo{width:80px}}
-@media(max-height:480px){.screen{gap:10px}.folder{padding:12px;gap:16px}.orders{gap:7px}.go{padding:10px 20px;font-size:15px}button{padding:7px 12px}.folder p,.folder ol{line-height:1.4}}
+@media(max-width:620px){.folder{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}.agent{grid-template-columns:auto 1fr 1fr 1fr;align-items:center}#photo{width:80px}}
+@media(max-height:480px){#boards{grid-template-columns:repeat(4,auto);gap:8px 14px}#boards h3{max-width:11em}#boards ol{line-height:1.45;font-size:13px}#win{padding-top:10px;gap:6px}#win p{padding:4px 10px;line-height:1.3}.dial b{line-height:32px}.screen{gap:10px}.folder{padding:12px;gap:16px}.orders{gap:7px}.go{padding:10px 20px;font-size:15px}button{padding:7px 12px}.folder p,.folder ol{line-height:1.4}}

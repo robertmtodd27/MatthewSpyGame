@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Agent Matthew: Save Christmas</title>
-<meta name="claude:search" content="A retro pixel-art platformer game. The player is Agent Matthew, a tuxedoed boy spy who runs, jumps and fires a snow blaster through four zones to beat Baron Humbug and free Santa before a five minute clock runs out. Big touch buttons for iPad, keyboard on a computer. Spy side-scroller, Christmas video game.">
+<meta name="claude:search" content="A retro pixel-art platformer game. The player is Agent Matthew, a tuxedoed boy spy who runs, jumps and fires a snow blaster through two missions, swinging on a grapple watch, cracking code locks and beating two bosses, each before a five minute clock runs out. Big touch buttons for iPad, keyboard on a computer. Spy side-scroller, Christmas video game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#11143a">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="stage">
@@ -28,8 +28,12 @@
 
   <section id="title" class="screen" hidden>
     <h1>Agent Matthew</h1>
-    <p>Mission: save Christmas</p>
-    <button id="toBrief" class="go">Start</button>
+    <p>Christmas needs a spy</p>
+    <div class="row picks">
+      <button id="toBrief" class="go">Mission 1<small>Save Christmas</small></button>
+      <button id="toBrief2" class="go">Mission 2<small>The Stolen Star</small></button>
+      <button id="scoresBtn">Best times</button>
+    </div>
   </section>
 
   <section id="brief" class="screen" hidden>
@@ -38,16 +42,12 @@
         <canvas id="photo" width="24" height="28" aria-label="Agent portrait"></canvas>
         <button id="hairBtn">Hair</button>
         <button id="skinBtn">Skin</button>
+        <button id="briefBack">Back</button>
       </div>
       <div class="orders">
         <h2>Top secret</h2>
-        <p>Baron Humbug has locked up Santa! You have <b>5 minutes</b>, Agent Matthew.</p>
-        <ol>
-          <li>Sneak through the village</li>
-          <li>Free 3 elves in the toy factory</li>
-          <li>Find 2 keycards in the secret base</li>
-          <li>Beat the Baron and free Santa</li>
-        </ol>
+        <p id="briefText"></p>
+        <ol id="orders"></ol>
         <div class="row">
           <button id="easyBtn" aria-pressed="true">Agent<small>Normal</small></button>
           <button id="hardBtn" aria-pressed="false">Secret agent<small>Hard</small></button>
@@ -71,13 +71,25 @@
   </section>
 
   <section id="win" class="screen low" hidden>
-    <h2>Christmas is saved!</h2><p id="winText"></p>
+    <h2 id="winTitle">Christmas is saved!</h2><p id="winText"></p>
+    <div id="tagRow" class="row">
+      <div class="dial"><button id="up0" aria-label="Next letter">+</button><b id="tag0">A</b><button id="dn0" aria-label="Previous letter">-</button></div>
+      <div class="dial"><button id="up1" aria-label="Next letter">+</button><b id="tag1">A</b><button id="dn1" aria-label="Previous letter">-</button></div>
+      <div class="dial"><button id="up2" aria-label="Next letter">+</button><b id="tag2">A</b><button id="dn2" aria-label="Previous letter">-</button></div>
+      <button id="saveTag" class="go">Save score</button>
+    </div>
     <button id="againBtn" class="go">Play again</button>
   </section>
+
+  <section id="scores" class="screen dim" hidden>
+    <h2>Best times</h2><p>Most time left on the clock wins</p>
+    <div id="boards"></div>
+    <button id="scoresBack" class="go">Back</button>
+  </section>
 </main>
-<script src="js/sprites.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/levels.js"></script>
-<script src="js/game.js"></script>
+<script src="js/sprites.js?v=2"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/levels.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
 </body>
 </html>

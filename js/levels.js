@@ -3,7 +3,7 @@
 const ROWS = 14, SOLID = 1, PLAT = 2, SPIKE = 3, BELT_R = 4, BELT_L = 5;
 
 class Builder {
-  constructor() { this.cols = []; this.extra = []; this.ents = []; this.s = 0; this.h = 4; }
+  constructor() { this.cols = []; this.extra = []; this.ents = []; this.puz = {}; this.s = 0; this.h = 4; }
   get x() { return this.cols.length; }
   flat(n, h = this.h, tile = SOLID) { this.s = this.x; this.h = h; for (let i = 0; i < n; i++) this.cols.push([h, tile]); return this; }
   gap(n) { this.s = this.x; for (let i = 0; i < n; i++) this.cols.push([0, 0]); return this; }
@@ -11,13 +11,21 @@ class Builder {
   spikes(dx, len = 1) { return this.put(dx, 1, len, SPIKE); }
   add(type, dx, up = 0, o = {}) { this.ents.push({ type, x: (this.s + dx) * 16, y: (ROWS - this.h - up) * 16, ...o }); return this; }
   gifts(dx, up, n) { for (let i = 0; i < n; i++) this.add('gift', dx + i * 1.5, up); return this; }
+  // Grapple point. len = how short the rope reels in (shorter lifts him higher)
+  hook(dx, up, len = 58) { return this.add('hook', dx, up, { len }); }
+  // Puzzle blocks to bump from below. 'code': match the symbols. 'lights': each bump flips that lamp and its neighbours.
+  puzzle(id, kind, dx, state, goal, gap = 3) {
+    this.puz[id] = { kind, start: state, state: [...state], goal, solved: false, known: kind !== 'code' };
+    state.forEach((_, i) => { this.put(dx + i * gap, 4, 1, SOLID); this.add('block', dx + i * gap, 4, { puz: id, i }); });
+    return this;
+  }
   // A lockable door with solid wall above it, so it can't be jumped over
   door(dx, need) { for (let r = 0; r < ROWS - this.h - 4; r++) this.extra.push([this.s + dx, r, SOLID]); return this.add('door', dx, 0, { need }); }
   done() {
     const w = this.x, grid = Array.from({ length: ROWS }, () => new Uint8Array(w));
     this.cols.forEach(([h, t], x) => { for (let r = ROWS - h; r < ROWS; r++) grid[r][x] = r === ROWS - h ? t : SOLID; });
     for (const [x, r, t] of this.extra) if (r >= 0 && x < w) grid[r][x] = t;
-    return { w, grid, ents: this.ents };
+    return { w, grid, ents: this.ents, puz: this.puz };
   }
 }
 
@@ -75,5 +83,66 @@ const ZONES = [
     b.flat(30).add('boss', 22).put(5, 3, 3).put(21, 3, 3).add('cocoa', 6, 3).add('cage', 26, 5.5);
     b.arena = b.s;
   } },
+
+  // ----- Mission 2 -----
+  { name: 'North Pole Rooftops', goal: 'Try your new grapple watch', build(b) {
+    b.flat(13).add('sign', 4, 0, { text: 'NEW: GRAPPLE WATCH!' }).gifts(7, 0, 3);
+    b.flat(9).add('sign', 3, 0, { text: 'JUMP, THEN TAP JUMP AGAIN' });
+    b.gap(7).hook(3.5, 6.5).gifts(2, 2, 3);
+    b.flat(11).add('goon', 8).add('gift', 4);
+    b.gap(7).hook(3.5, 6.5).gifts(2, 2, 3);
+    b.flat(10, 5).add('check', 2).add('peng', 7);
+    b.gap(3).flat(8, 6).add('drone', 4, 4);
+    b.flat(11, 4).add('sign', 3, 0, { text: 'HOOK UP HIGH' }).add('cocoa', 6).hook(10, 8, 34);
+    b.flat(11, 8).gifts(2, 0, 3).add('goon', 8);
+    b.flat(6, 6);
+    b.gap(8).hook(4, 6.5).gifts(2.5, 2, 3);
+    b.flat(23, 4).add('check', 1).add('intel', 4, 0, { puz: 'a' }).add('sign', 6, 0, { text: 'BUMP BLOCKS: MATCH THE CODE', high: 1 }).puzzle('a', 'code', 8, [1, 0, 3], [2, 0, 1]).door(18, 'a').add('exit', 20.5);
+  } },
+  { name: 'The Midnight Express', goal: 'Cross the runaway train', build(b) {
+    b.flat(13, 5).gifts(5, 0, 3);
+    b.gap(2).flat(12).add('peng', 9).gifts(4, 0, 2);
+    b.gap(3).flat(11).add('goon', 8).add('drone', 4, 4);
+    b.gap(7).hook(3.5, 6).gifts(2, 2, 3);
+    b.flat(20).add('check', 1).add('sign', 3, 0, { text: 'LIGHT ALL 3 LAMPS', high: 1 }).puzzle('a', 'lights', 6, [0, 1, 0], [1, 1, 1]).door(16, 'a').add('cocoa', 18);
+    b.gap(3).flat(10, 7).add('peng', 7);
+    b.gap(3).flat(10, 5).put(3, 3, 4).add('intel', 5, 3, { puz: 'b' }).add('sign', 1, 0, { text: 'SECRET CODE UP HIGH' }).add('nut', 8);
+    b.gap(7).hook(3.5, 6).gifts(2, 2, 3);
+    b.flat(13).add('cane', 3).add('goon', 7).add('peng', 11);
+    b.gap(3).flat(21).add('check', 1).puzzle('b', 'code', 5, [3, 3, 0], [0, 2, 3]).door(15, 'b').add('exit', 18);
+  } },
+  { name: 'The Star Vault', goal: 'Find 2 keycards. Crack the locks', build(b) {
+    b.flat(12).gifts(4, 0, 2).add('laser', 9, 0, { phase: 0 });
+    b.flat(9).add('nut', 6);
+    b.flat(12, 4).add('goon', 5).hook(11, 8, 34);
+    b.flat(8, 8).add('cardR', 4);
+    b.flat(11, 4).hook(0, 8, 34).add('check', 3).door(8, 'cardR');
+    b.flat(18).puzzle('a', 'lights', 3, [1, 0, 1], [1, 1, 1]).door(13, 'a').add('cocoa', 16);
+    b.gap(8).hook(4, 6.5).gifts(2.5, 2, 3);
+    b.flat(13, 5).put(3, 3, 3).put(7, 5, 3).add('cardB', 8, 5).add('peng', 10).add('sign', 1, 0, { text: 'KEYCARD UP HIGH' });
+    b.flat(12, 5).add('laser', 3, 0, { phase: 0 }).add('laser', 8, 0, { phase: 80 });
+    b.flat(26, 4).add('check', 1).door(4, 'cardB').add('intel', 7, 0, { puz: 'c' }).puzzle('c', 'code', 10, [0, 1, 2], [3, 2, 0]).door(20, 'c').add('exit', 23);
+  } },
+  { name: "Dr. Blizzard's Storm Station", goal: 'Beat Dr. Blizzard. Get the star!', build(b) {
+    b.flat(12).gifts(4, 0, 3).add('peng', 9);
+    b.gap(8).hook(4, 6.5).gifts(2.5, 2, 3);
+    b.flat(9, 5).add('check', 1).add('goon', 7);
+    b.gap(13).hook(3.5, 6).hook(9.5, 6).gifts(5, 3, 2);
+    b.flat(9, 5).add('check', 2).add('cocoa', 5);
+    b.flat(8, 7).add('nut', 5).add('drone', 3, 4);
+    b.gap(3).flat(12, 4).add('laser', 5, 0, { phase: 20 }).add('peng', 10);
+    b.flat(6).add('check', 1).add('cane', 3).add('cocoa', 4.5);
+    b.flat(30).add('boss2', 19, 5).puzzle('shield', 'shield', 6, [0], [1]).put(21, 3, 5).hook(14, 5.8).add('cocoa', 2).add('cage', 26, 5.5, { star: 1 });
+    b.extra.push([b.s + 23, ROWS - b.h - 7, SOLID]); b.add('block', 23, 7, { puz: 'shield', i: 1 });
+    Object.assign(b.puz.shield, { start: [0, 0], state: [0, 0], goal: [1, 1] });
+    b.arena = b.s;
+  } },
+];
+// Each mission is four zones on one five-minute clock
+const MISSIONS = [
+  { name: 'Save Christmas', first: 0, brief: 'Baron Humbug has locked up Santa! You have 5 minutes, Agent Matthew.',
+    orders: ['Sneak through the village', 'Free 3 elves in the toy factory', 'Find 2 keycards in the secret base', 'Beat the Baron and free Santa'] },
+  { name: 'The Stolen Star', first: 4, brief: "Dr. Blizzard stole the North Star! Santa can't find his way home. The elves built you a grapple watch.",
+    orders: ['Swing across the rooftops', 'Cross the runaway train', 'Crack the star vault', 'Beat Dr. Blizzard, get the star'] },
 ];
 function loadZone(i) { const b = new Builder(); ZONES[i].build(b); return { ...b.done(), arena: b.arena ? b.arena * 16 : null }; }
