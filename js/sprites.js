@@ -1,0 +1,216 @@
+// Pixel art. Every character is a grid of letters; each letter is a colour in PAL.
+const PAL = {
+  K:'#10122b', W:'#ffffff', L:'#b9cdf0', R:'#e0304a', r:'#9c1730', G:'#2fae5b', g:'#1b7240',
+  Y:'#ffd34d', y:'#c98a1b', O:'#ff8b2e', S:'#ffd2a8', s:'#e0a075', B:'#7a4a2b', b:'#4b2b18',
+  N:'#3d4c94', n:'#2a356f', C:'#5fe3ff', c:'#2a9fd0', E:'#8d97b5', e:'#5a6386', H:'#7a4a2b', h:'#56321c',
+  P:'#ff9bb0', M:'#a33b3b', T:'#3aa7a0',
+};
+const HAIRS = [['#7a4a2b','#56321c'],['#f0c75a','#c08f2c'],['#2b2230','#17121c'],['#d4622a','#97401a'],['#b98a55','#8a6236']];
+const SKINS = [['#ffd2a8','#e0a075'],['#f0b987','#c98a5a'],['#c98a5c','#9c6238'],['#8d5a3a','#6a3f27'],['#5f3b28','#432719']];
+
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+// Turn rows of letters into a canvas with a dark outline.
+function sprite(rows, pal = PAL, outline = '#10122b') {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const c = mk(w + 2, h + 2), g = c.getContext('2d');
+  const on = (x, y) => rows[y] && rows[y][x] && rows[y][x] !== '.' && rows[y][x] !== ' ';
+  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
+    if (on(x, y)) g.fillStyle = pal[rows[y][x]] || '#f0f';
+    else if (outline && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillStyle = outline;
+    else continue;
+    g.fillRect(x + 1, y + 1, 1, 1);
+  }
+  return c;
+}
+function flip(c) { const o = mk(c.width, c.height), g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; }
+function whiten(c) { const o = mk(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); return o; }
+const pair = rows => { const r = sprite(rows), l = flip(r); return { r, l, wr: whiten(r), wl: whiten(l) }; };
+
+const HEAD = [
+  '....HHHHHHH.....',
+  '...HHHHHHHHHH...',
+  '..HHHHHHHHHHHH..',
+  '..HHHHHHSHSHSH..',
+  '..HhHSSSSSSSS...',
+  '..HhSSSWKSSWK...',
+  '..hSsSSWKSSWK...',
+  '...sSSSSSSSSS...',
+  '....SSSSSMMS....',
+  '.....sSSSSS.....',
+];
+const BODY = [
+  '....NNWRRRWN....',
+  '...NNNNWRWNNN...',
+  '...NNnNWWWNNNCC.',
+  '...NNnNNWNNSEEEE',
+  '...NNNnnnNNSEEEE',
+  '...nNNNWNNN.Ee..',
+  '....nNNNNN......',
+];
+const LEGS = {
+  stand: ['....nnn.nnn.....', '....nnn.nnn.....', '....nnn.nnn.....', '....KKKKKKKK....'],
+  run0:  ['...nnnnnnnn.....', '..nnn....nnn....', '.KKn......nnK...', '.KK........KK...'],
+  run1:  ['....nnnnnn......', '....nnnnnn......', '...KK.nnn.......', '......KKKK......'],
+  run2:  ['....nnnnnnn.....', '...nnn..nnn.....', '..KKK....nnn....', '..K......KKKK...'],
+  jump:  ['...nnnnnnnn.....', '..nnnn.nnnn.....', '..KKn....nKK....', '...K......KK....'],
+};
+let HERO = {};
+function buildHero(hair, skin) {
+  const pal = { ...PAL, H: HAIRS[hair][0], h: HAIRS[hair][1], S: SKINS[skin][0], s: SKINS[skin][1] };
+  HERO = {};
+  for (const k in LEGS) {
+    const r = sprite([...HEAD, ...BODY, ...LEGS[k]], pal, '#0b0d24');
+    HERO[k] = { r, l: flip(r) };
+  }
+}
+
+const HAT = sprite(['......RRRR......', '....RRRRRRRR....', '.WWRRRRRRRRRR...', '.WW.WWWWWWWWWW..', '....WWWWWWWWWW..']);
+
+const SPR = {
+  // Snowman henchman, in shades and a black hat
+  goon: pair([
+    '.....KKKKKK.....', '.....KKKKKK.....', '.....RRRRRR.....', '...KKKKKKKKKK...',
+    '....WWWWWWWW....', '....WKKKWKKK....', '....WKKKWKKK....', '....WWWWWWOOOO..',
+    '....LWWWWWWW....', '.....RRRRRR.....', '....WWWWWrRW....', '...WWWWWWWRWW...',
+    '..WWWWWWKWWWWB..', '..WWWWWWWWWWBBB.', '..LWWWWWKWWWWWB.', '..LWWWWWWWWWWW..',
+    '..LLWWWWKWWWWL..', '...LLLWWWWWLL...', '....LLLLLLLL....']),
+  nut: [0, 1].map(f => pair([
+    '....NNNNNN....', '....NNNNNN....', '....NYYYYN....', '...KKKKKKKK...', '....SSSSSS....', '....SKSSKS....',
+    '....PSSSSP....', '....WKWKWK....', '....WWWWWW....', '..YYRWWWWRYY..', '..RRRYRRYRRR..', '..RRRRYYRRRR..',
+    '..RRRYRRYRRR..', '..rr.RRRR.rr..', '..SS.KYYK.SS..', '.....WWWW.....',
+    ...(f ? ['....WWWWWW....', '...KKK..KKK...', '...KK....KKK..'] : ['.....WWWW.....', '....KKKKK.....', '....KKKKKK....'])])),
+  drone: [0, 1].map(f => pair([
+    f ? '.EEEEEEEEEEEE.' : '....EEEEEE....', '......EE......', '.....YYYY.....', '....RRRRRR....', '...RPRRRRRR...', '..RPRRRRRRRR..',
+    '..YYYYYYYYYY..', '..RRKKRRKKRR..', '..RRWKRRWKRR..', '...RRRRRRRR...', '....rRKKRr....', '.....rrrr.....'])),
+  elf: pair([
+    '.....YG.....', '....GGGG....', '...GGGGGG...', '...RRRRRR...', '.SSSSSSSSSS.', '..SSKSSKSS..', '...SSSSSS...', '...SSMMSS...',
+    '...RGGGGR...', '..GGGYYGGG..', '..S.GGGG.S..', '....KYYK....', '....RWRW....', '....WRWR....', '...GGGGGG...']),
+  santa: pair([
+    '.......RRRRRR.......', '.....RRRRRRRRRR.....', '...WWRRRRRRRRRR.....', '...WWWWWWWWWWWWW....', '.....WWWWWWWWWWW....',
+    '.....SSSSSSSSSS.....', '.....SSKSSSSKSS.....', '.....PSSSssSSPS.....', '....WWWWWWWWWWWW....', '....WWWWWMMWWWWW....',
+    '....WWWWWWWWWWWW....', '...RRWWWWWWWWWWRR...', '..RRRRWWWWWWWWRRRR..', '.RRRRRRWWWWWWRRRRRR.', '.RRRRRRRWWWWRRRRRRR.',
+    '.RRrRRRRRWWRRRRRrRR.', '.WWrRRRRRWWRRRRRrWW.', '.GGKKKKKYYYYKKKKKGG.', '...RRRRRYYYYRRRRR...', '...RRRRRRWWRRRRRR...',
+    '...WWWWWWWWWWWWWW...', '....RRRRR..RRRRR....', '....KKKKK..KKKKK....', '...KKKKKK..KKKKKK...']),
+  deer: [0, 1].map(f => sprite([
+    '..............B.B.B.', '..............BBB.B.', '................BB..', '...............BBBB.', '...............BKBBB', '...............BBBBR',
+    '..............BBBB..', '.b.BBBBBBBBBBBRRR...', '..BBBBBBBBBBBBBB....', '..BBBBBBBBBBBBB.....', '..BBBWWWWWBBBB......',
+    ...(f ? ['..BB......BBB.......', '.BB.........BB......', 'KK...........KK.....'] : ['..BBB.....BB........', '...BB....BB.........', '....KK..KK..........'])])),
+  sleigh: sprite([
+    '........................YY..', 'RRR....................YY...', 'RRRR..................RRR...', 'YRRRR................RRRR...', '.YRRRRRRRRRRRRRRRRRRRRRRR...',
+    '.YRRRRRRYRRRRRYRRRRRYRRR....', '..YRRRRYYYRRRYYYRRRYYYR.....', '..YYRRRRYRRRRRYRRRRRYRY.....', '...YYYYYYYYYYYYYYYYYYY......', '....y....y.......y..........', '.yyyyyyyyyyyyyyyyyyyyyyyy...']),
+  heart: sprite(['.RR.RR.', 'RPRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...']),
+  noheart: sprite(['.ee.ee.', 'eeeeeee', 'eeeeeee', '.eeeee.', '..eee..', '...e...']),
+  gifts: [['R', 'Y'], ['G', 'W'], ['N', 'P'], ['P', 'R']].map(([a, b]) => sprite([
+    '..bb.bb..', '...bbb...', 'aaaabaaaa', 'aaaabaaaa', 'bbbbbbbbb', 'aaaabaaaa', 'aaaabaaaa', 'aaaabaaaa'].map(r => r.replace(/[ab]/g, m => m === 'a' ? a : b)))),
+  cocoa: sprite(['..W..W...', '...W..W..', '..W..W...', 'WWWWWWW..', 'BbBBbBRWW', 'RRRRRRR.W', 'RRWWWRRWW', 'RRWWWRR..', '.RRRRR...']),
+  cane: sprite(['..RRWW...', '.WWRRWW..', '.RR..RR..', '.WW..WW..', '.....RR..', '.....WW..', '.....RR..', '.....WW..', '.....RR..']),
+  cardR: sprite(['RRRRRRRRRRR', 'RWWWRRRRRRR', 'RWKWRWWWWWR', 'RWWWRRRRRRR', 'RRRRRWWWRRR', 'RRRRRRRRRRR', 'KKKKKKKKKKK']),
+  cardB: sprite(['ccccccccccc', 'cWWWccccccc', 'cWKWcWWWWWc', 'cWWWccccccc', 'cccccWWWccc', 'ccccccccccc', 'KKKKKKKKKKK']),
+  snow: sprite(['.WW.', 'WWWL', 'WWWL', '.LL.']),
+  coal: sprite(['.EE..', 'EeeK.', 'eKKKK', '.KKK.'], PAL, '#ff8b2e'),
+  bolt: sprite(['CCWWWW', 'CWWWWW', 'CCWWWW'], PAL, '#2a9fd0'),
+};
+
+// Baron Humbug in his coal-powered mech
+const BOSS = [0, 1].map(f => {
+  const c = mk(52, 50), g = c.getContext('2d');
+  const q = (k, x, y, w, h) => { g.fillStyle = PAL[k] || k; g.fillRect(x, y, w, h); };
+  q('K', 9, 1, 34, 24); q('c', 11, 3, 30, 20); q('C', 12, 4, 28, 4);            // cockpit glass
+  q('K', 20, 0, 12, 7); q('g', 21, 1, 10, 5); q('Y', 21, 5, 10, 1); q('K', 17, 7, 18, 2); // top hat
+  q('S', 20, 9, 12, 9); q('K', 22, 11, 3, 2); q('K', 28, 11, 3, 2); q('K', 21, 9, 4, 1); q('K', 28, 9, 4, 1); // face
+  q('s', 25, 12, 3, 4); q('E', 18, 15, 6, 2); q('E', 29, 15, 6, 2); q('r', 24, 17, 5, 1); q('g', 17, 18, 18, 5); q('R', 24, 18, 4, 3);
+  q('K', 4, 23, 44, 17); q('r', 6, 25, 40, 13); q('R', 6, 25, 40, 4); q('K', 18, 29, 16, 8); q('O', 20, 31, 12, 4); q('Y', 22, 32, 8, 2); // furnace belly
+  for (const x of [8, 14, 36, 42]) q('Y', x, 34, 2, 2);
+  q('K', 0, 24, 8, 16); q('E', 1, 25, 5, 9); q('e', 1, 34, 6, 5); q('K', 44, 24, 8, 16); q('E', 46, 25, 5, 9); q('e', 45, 34, 6, 5); // arms
+  const a = f ? 0 : 2, b = f ? 2 : 0;
+  q('K', 10, 40, 12, 10 - a); q('e', 12, 40, 8, 5); q('E', 11, 45 - a, 10, 4); q('K', 30, 40, 12, 10 - b); q('e', 32, 40, 8, 5); q('E', 31, 45 - b, 10, 4);
+  return { r: c, w: whiten(c) };
+});
+
+// ---------- Tiles & parallax backgrounds, one look per zone ----------
+function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+const LOOK = [
+  { sky: ['#1a1c5c', '#2d2a7c', '#51409c', '#8c55a8', '#d97a9e', '#ffb58a'], body: '#4b4f96', dark: '#383a78', cap: '#ffffff', cap2: '#b9cdf0', snow: 1 },
+  { sky: ['#5c2536', '#662a3a', '#6e2f3e', '#743342', '#7a3746', '#803b4a'], body: '#a5673a', dark: '#7d4826', cap: '#e0304a', cap2: '#ffffff', snow: 0 },
+  { sky: ['#1f4550', '#234c57', '#27535e', '#2b5a65', '#2f616c', '#336873'], body: '#76869c', dark: '#525f76', cap: '#ffd34d', cap2: '#2a2f45', snow: 0 },
+  { sky: ['#0e2a5a', '#123a70', '#175088', '#1d6a9e', '#2a8ab5', '#4fb3cf'], body: '#5db4dc', dark: '#3a86b8', cap: '#eaffff', cap2: '#9be8fa', snow: 1 },
+];
+
+function buildTiles(z) {
+  const L = LOOK[z], T = {}, make = fn => { const c = mk(16, 16); fn(c.getContext('2d')); return c; };
+  const q = (g, col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const body = g => {
+    q(g, L.body, 0, 0, 16, 16);
+    if (z === 0) { q(g, L.dark, 3, 4, 4, 2); q(g, L.dark, 10, 10, 4, 2); q(g, '#6166ae', 9, 3, 2, 1); }
+    if (z === 1) { q(g, L.dark, 0, 7, 16, 1); q(g, L.dark, 0, 15, 16, 1); q(g, L.dark, 5, 0, 1, 7); q(g, L.dark, 12, 8, 1, 7); q(g, '#c4824e', 0, 0, 16, 1); }
+    if (z === 2) { q(g, L.dark, 0, 0, 16, 1); q(g, L.dark, 0, 0, 1, 16); q(g, '#94a4ba', 1, 1, 15, 1); q(g, L.dark, 3, 4, 1, 1); q(g, L.dark, 13, 4, 1, 1); q(g, L.dark, 3, 13, 1, 1); q(g, L.dark, 13, 13, 1, 1); }
+    if (z === 3) { q(g, L.dark, 0, 15, 16, 1); q(g, L.dark, 15, 0, 1, 16); q(g, '#9be0f5', 2, 3, 5, 1); q(g, '#9be0f5', 3, 5, 2, 1); q(g, L.dark, 9, 10, 4, 1); }
+  };
+  const cap = g => {
+    if (z === 0 || z === 3) { q(g, L.cap2, 0, 0, 16, 6); q(g, L.cap, 0, 0, 16, 4); q(g, L.cap, 2, 4, 4, 1); q(g, L.cap2, 9, 6, 4, 2); }
+    if (z === 1) { q(g, L.cap2, 0, 0, 16, 5); for (let i = 0; i < 16; i += 8) { q(g, L.cap, i, 0, 4, 5); } q(g, '#5b2a16', 0, 5, 16, 1); }
+    if (z === 2) { q(g, L.cap, 0, 0, 16, 4); for (let y = 0; y < 4; y++) { q(g, L.cap2, 3 - y, y, 4, 1); q(g, L.cap2, 11 - y, y, 4, 1); } q(g, '#2a2f45', 0, 4, 16, 1); }
+  };
+  T.body = make(body);
+  T.top = make(g => { body(g); cap(g); });
+  T.plat = make(g => { q(g, L.dark, 0, 0, 16, 8); q(g, L.body, 0, 0, 16, 6); cap(g); q(g, '#10122b', 0, 8, 16, 1); });
+  T.spike = make(g => { for (const x of [0, 8]) for (let i = 0; i < 10; i++) { const w = Math.max(1, Math.round(i * .8)); q(g, z === 2 ? '#ff5a4a' : '#eaffff', x + 4 - (w >> 1), 6 + i, w, 1); q(g, '#3a86b8', x + 4 + (w >> 1), 6 + i, 1, 1); } });
+  T.belt = [0, 1, 2, 3].map(k => make(g => { body(g); q(g, '#2a2f45', 0, 0, 16, 7); q(g, '#8d97b5', 0, 0, 16, 1); for (let i = -8; i < 16; i += 8) { q(g, '#ffd34d', i + k * 2, 2, 3, 1); q(g, '#ffd34d', i + k * 2 + 2, 3, 3, 1); q(g, '#ffd34d', i + k * 2, 4, 3, 1); } }));
+  return T;
+}
+
+function buildBG(z) {
+  const L = LOOK[z], R = rng(77 + z * 13), W = 512, H = 216;
+  const far = mk(W, H), mid = mk(W, H), near = mk(W, H);
+  const F = far.getContext('2d'), M = mid.getContext('2d'), N = near.getContext('2d');
+  const q = (g, c, x, y, w, h) => { g.fillStyle = c; x = Math.round(x); g.fillRect(x, Math.round(y), w, h); if (x + w > W) g.fillRect(x - W, Math.round(y), w, h); };
+  const band = H / 6;
+  L.sky.forEach((c, i) => {
+    q(F, c, 0, i * band, W, band + 1);
+    if (i && z !== 1 && z !== 2) for (let x = 0; x < W; x += 4) { q(F, c, x, i * band - 2, 2, 2); q(F, c, x + 2, i * band - 6, 1, 1); }
+  });
+  const pine = (g, x, base, s, c, c2) => { for (let i = 0; i < s; i++) { const w = 2 + ((i % 8) + (i >> 3) * 3) * 1.4 | 0; q(g, i % 8 < 2 && c2 ? c2 : c, x - (w >> 1), base - s + i, w, 1); } q(g, c, x - 1, base, 3, 4); };
+  const ridge = (g, c, base, amp, f, snow) => { for (let x = 0; x < W; x++) { const a = x / W * Math.PI * 2; const y = base - Math.abs(Math.sin(a * f)) * amp - Math.sin(a * f * 3 + 1) * amp * .18; q(g, c, x, y, 1, H); if (snow && y < base - amp * .55) q(g, snow, x, y, 1, 6 + ((x * 7) % 5)); } };
+
+  if (z === 0 || z === 3) for (let i = 0; i < 90; i++) q(F, R() < .3 ? '#ffe9a8' : '#ffffff', R() * W, R() * 110, 1, 1);
+  if (z === 0) {
+    ridge(M, '#5f4b9c', 150, 58, 2.5, '#c8b8ec');
+    for (let x = 4; x < W; x += 15) pine(N, x + R() * 8, 176, 26 + R() * 26 | 0, '#2b2f70', '#7a86c8');
+    q(N, '#8f9fdc', 0, 172, W, 50);
+    for (let x = 14; x < W - 40; x += 74 + R() * 24) {
+      const w = 34 + R() * 12 | 0, y = 142; q(N, ['#7c3350', '#36558f', '#6b4a86'][R() * 3 | 0], x, y, w, 34);
+      for (let i = 0; i < 16; i++) q(N, i < 5 ? '#ffffff' : '#dfe8ff', x + w / 2 - i * 1.5 - 3, y - 15 + i, i * 3 + 6, 1);
+      q(N, '#4b2b50', x + w - 11, y - 16, 6, 11); q(N, '#ffffff', x + w - 12, y - 18, 8, 3);
+      for (const dx of [6, w - 14]) { q(N, '#ffd76a', x + dx, y + 9, 8, 8); q(N, '#7c3350', x + dx + 3, y + 9, 1, 8); q(N, '#7c3350', x + dx, y + 12, 8, 1); }
+      q(N, '#3a2140', x + w / 2 - 4, y + 18, 8, 16);
+    }
+  }
+  if (z === 1) {
+    for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 16) { q(F, '#8a4352', x + (y % 16 ? 8 : 0), y, 15, 1); q(F, '#54202f', x + (y % 16 ? 8 : 0), y, 1, 8); }
+    for (let x = 20; x < W; x += 128) { q(M, '#3a1420', x, 34, 56, 66); q(M, '#33407f', x + 4, 38, 48, 58); for (let i = 0; i < 14; i++) q(M, '#fff', x + 6 + R() * 44, 40 + R() * 52, 1, 1); q(M, '#3a1420', x + 27, 38, 3, 58); q(M, '#3a1420', x + 4, 64, 48, 3); q(M, '#fff', x - 2, 99, 60, 4); }
+    const gear = (x, y, r, c) => { for (let a = 0; a < 8; a++) q(N, c, x + Math.cos(a * Math.PI / 4) * r - 4, y + Math.sin(a * Math.PI / 4) * r - 4, 8, 8); for (let i = -r; i <= r; i++) { const w = Math.sqrt(r * r - i * i) | 0; q(N, c, x - w, y + i, w * 2, 1); } for (let i = -5; i <= 5; i++) q(N, '#5c2536', x - 5, y + i, 10, 1); };
+    gear(100, 60, 22, '#c07a3a'); gear(136, 84, 15, '#a8622c'); gear(356, 66, 26, '#c07a3a'); gear(398, 40, 14, '#a8622c');
+    for (let x = 0; x < W; x += 170) { q(N, '#4a2418', x + 10, 146, 90, 4); for (let i = 0; i < 6; i++) { const c = ['#e0304a', '#2fae5b', '#ffd34d', '#5f8be0'][R() * 4 | 0], s = 8 + R() * 8 | 0; q(N, c, x + 13 + i * 14, 146 - s, 11, s); q(N, '#fff', x + 18 + i * 14, 146 - s, 2, s); } }
+    for (let x = 0; x < W; x++) { const y = 12 + Math.abs(Math.sin(x / W * Math.PI * 8)) * -8 + 8; q(N, '#1b7240', x, y, 1, 3); if (x % 11 === 0) q(N, ['#ffd34d', '#ff6a7a', '#7de0ff'][(x / 11 | 0) % 3], x, y + 3, 3, 3); }
+  }
+  if (z === 2) {
+    for (let x = 0; x < W; x += 64) { q(F, '#1a3a44', x, 0, 2, H); q(F, '#3d7580', x + 2, 0, 1, H); } for (const y of [50, 118]) { q(F, '#1a3a44', 0, y, W, 2); q(F, '#3d7580', 0, y + 2, W, 1); }
+    for (let x = 16; x < W; x += 128) {
+      q(M, '#12262e', x, 62, 72, 44); q(M, '#0d5a4a', x + 4, 66, 30, 22); q(M, '#0d5a4a', x + 38, 66, 30, 22);
+      for (let i = 0; i < 28; i++) q(M, '#5dffb0', x + 5 + i, 78 + Math.sin(i * .7 + x) * 7, 2, 1);
+      q(M, '#5dffb0', x + 52, 72, 2, 10); q(M, '#5dffb0', x + 48, 76, 10, 2);
+      for (let i = 0; i < 8; i++) q(M, ['#ff5a4a', '#ffd34d', '#5dffb0'][i % 3], x + 6 + i * 8, 94, 4, 4);
+    }
+    for (const [y, c, l] of [[14, '#8a5a3a', '#b57c50'], [27, '#51798a', '#7ba6b5']]) { q(N, c, 0, y, W, 9); q(N, l, 0, y + 1, W, 2); for (let x = 30; x < W; x += 85) { q(N, '#1a3038', x, y - 2, 6, 13); } }
+    for (let x = 100; x < W; x += 170) { q(N, '#3c4a5c', x, 128, 26, 60); q(N, '#5b6c80', x, 128, 26, 4); q(N, '#ff5a4a', x + 5, 140, 16, 3); q(N, '#ffd34d', x + 5, 150, 16, 3); }
+  }
+  if (z === 3) {
+    for (let x = 0; x < W; x++) { const a = x / W * Math.PI * 2, y = 44 + Math.sin(a * 2) * 14 + Math.sin(a * 5) * 5; F.globalAlpha = .35; q(F, '#6dffc8', x, y, 1, 22); q(F, '#6dffc8', x, y + 8, 1, 8); q(F, '#c08cff', x, y - 10, 1, 10); F.globalAlpha = 1; }
+    ridge(M, '#2f7fb0', 150, 70, 3, '#c9f4ff');
+    for (let x = 0; x < W; x += 34) { const h = 30 + R() * 60 | 0, w = 16; for (let i = 0; i < h; i++) { const ww = Math.min(w, 2 + i / 2.2 | 0); q(N, '#1c5f94', x + 10 - ww / 2, 190 - h + i, ww, 1); q(N, '#4a9cc8', x + 10 - ww / 2, 190 - h + i, Math.max(1, ww / 4 | 0), 1); } }
+    q(N, '#1c5f94', 0, 188, W, 30);
+  }
+  return { far, mid, near };
+}

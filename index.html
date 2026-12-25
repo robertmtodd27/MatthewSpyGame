@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Matthew: Save Christmas</title>
+<meta name="claude:search" content="A retro pixel-art platformer game. The player is Agent Matthew, a tuxedoed boy spy who runs, jumps and fires a snow blaster through four zones to beat Baron Humbug and free Santa before a five minute clock runs out. Big touch buttons for iPad, keyboard on a computer. Spy side-scroller, Christmas video game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent Matthew">
+<meta name="theme-color" content="#11143a">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" width="384" height="216" aria-label="Agent Matthew game screen"></canvas>
+
+  <div id="pad" hidden>
+    <div class="btn" id="bL"><svg viewBox="0 0 8 8"><path d="M5 1h1v6H5V6H4V5H3V3h1V2h1z"/></svg></div>
+    <div class="btn" id="bR"><svg viewBox="0 0 8 8"><path d="M2 1h1v1h1v1h1v2H4v1H3v1H2z"/></svg></div>
+    <div class="btn" id="bF">Fire</div>
+    <div class="btn" id="bJ">Jump</div>
+  </div>
+  <button id="pauseBtn" aria-label="Pause" hidden><svg viewBox="0 0 8 8"><path d="M1 1h2v6H1zM5 1h2v6H5z"/></svg></button>
+
+  <section id="title" class="screen" hidden>
+    <h1>Agent Matthew</h1>
+    <p>Mission: save Christmas</p>
+    <button id="toBrief" class="go">Start</button>
+  </section>
+
+  <section id="brief" class="screen" hidden>
+    <div class="folder">
+      <div class="agent">
+        <canvas id="photo" width="24" height="28" aria-label="Agent portrait"></canvas>
+        <button id="hairBtn">Hair</button>
+        <button id="skinBtn">Skin</button>
+      </div>
+      <div class="orders">
+        <h2>Top secret</h2>
+        <p>Baron Humbug has locked up Santa! You have <b>5 minutes</b>, Agent Matthew.</p>
+        <ol>
+          <li>Sneak through the village</li>
+          <li>Free 3 elves in the toy factory</li>
+          <li>Find 2 keycards in the secret base</li>
+          <li>Beat the Baron and free Santa</li>
+        </ol>
+        <div class="row">
+          <button id="easyBtn" aria-pressed="true">Agent<small>Normal</small></button>
+          <button id="hardBtn" aria-pressed="false">Secret agent<small>Hard</small></button>
+        </div>
+        <button id="startBtn" class="go">Accept mission</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="card" class="screen" hidden><h2 id="cardName"></h2><p id="cardGoal"></p></section>
+
+  <section id="pause" class="screen dim" hidden>
+    <h2>Paused</h2><p id="pauseGoal"></p>
+    <button id="resumeBtn" class="go">Keep going</button>
+    <div class="row"><button id="soundBtn">Sound: on</button><button id="quitBtn">Quit mission</button></div>
+  </section>
+
+  <section id="lose" class="screen dim" hidden>
+    <h2>Out of time!</h2><p id="loseText"></p>
+    <button id="retryBtn" class="go">Try again</button>
+  </section>
+
+  <section id="win" class="screen low" hidden>
+    <h2>Christmas is saved!</h2><p id="winText"></p>
+    <button id="againBtn" class="go">Play again</button>
+  </section>
+</main>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
