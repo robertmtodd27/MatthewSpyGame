@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#11143a">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="stage">
@@ -84,14 +84,16 @@
   </section>
 
   <section id="scores" class="screen dim" hidden>
-    <h2>Best times</h2><p>Most time left on the clock wins</p>
+    <h2 id="scoresTitle">Best times</h2><p>Most time left on the clock wins</p>
     <div id="boards"></div>
-    <button id="scoresBack" class="go">Back</button>
+    <div class="row"><button id="viewFam">Family</button><button id="viewDev">This device</button><button id="scoresBack" class="go">Back</button></div>
   </section>
 </main>
-<script src="js/sprites.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/levels.js?v=3"></script>
-<script src="js/game.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/scores.js?v=4"></script>
+<script src="js/sprites.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/levels.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
 </body>
 </html>

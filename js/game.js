@@ -7,10 +7,11 @@ const RUN = 1.7, JUMP = -5.2, GRAV = .22;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 384;
 
-const prefs = { hair: 0, skin: 0, hard: false, mute: false, best: 0, tag: 'MAT', board: null };
+const prefs = { hair: 0, skin: 0, hard: false, mute: false, best: 0, tag: 'MAT', board: null, queue: [] };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('agent-matthew') || '{}')); } catch (e) { /* private mode */ }
 const save = () => { try { localStorage.setItem('agent-matthew', JSON.stringify(prefs)); } catch (e) { /* private mode */ } };
 if (!prefs.board || typeof prefs.board !== 'object') prefs.board = prefs.best ? { '0n': [{ n: 'MAT', t: prefs.best }] } : {};  // keep the record from the first version
+if (!Array.isArray(prefs.queue)) prefs.queue = [];
 if (!/^[A-Z]{3}$/.test(prefs.tag)) prefs.tag = 'MAT';
 prefs.hair = HAIRS[prefs.hair] ? prefs.hair : 0; prefs.skin = SKINS[prefs.skin] ? prefs.skin : 0;
 
@@ -501,7 +502,7 @@ function lose() {
 }
 function win() {
   const left = S.time, list = boardFor(S.mission, prefs.hard), record = !list.length || left > list[0].t, place = list.filter(r => r.t >= left).length;
-  S.placed = place < 5; $('tagRow').hidden = !S.placed; $('againBtn').hidden = S.placed; tagShow();
+  S.placed = Family.on || place < 5; $('tagRow').hidden = !S.placed; $('againBtn').hidden = S.placed; tagShow();
   const rank = left > MISSIONS[S.mission].time * 30 ? 'Super spy' : left > MISSIONS[S.mission].time * 15 ? 'Top agent' : 'Christmas hero';
   $('winText').textContent = `${rank} Matthew, you ${['freed Santa', 'saved the North Star', 'stopped Agent Zero'][S.mission]} with ${clock(left)} to spare${record ? ', a new record' : ''}!\nGifts saved: ${S.gifts}\nBaddies beaten: ${S.beaten}`;
   $('winTitle').textContent = ['Christmas is saved!', 'The star is home!', 'Merry Christmas!'][S.mission];
@@ -519,18 +520,45 @@ const sleighX = () => (S.t * 1.1) % (W + 260) - 130, sleighY = () => 44 + Math.s
 const boardFor = (m, hard) => { const k = m + (hard ? 'h' : 'n'); return Array.isArray(prefs.board[k]) ? prefs.board[k] : (prefs.board[k] = []); };
 function tagShow() { [0, 1, 2].forEach(i => { $('tag' + i).textContent = prefs.tag[i]; }); }
 function tagTurn(i, d) { const c = prefs.tag.split(''); c[i] = String.fromCharCode((c[i].charCodeAt(0) - 65 + d + 26) % 26 + 65); prefs.tag = c.join(''); tagShow(); Sound.fx('bump'); }
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+// Put any score that has not been shared yet in line for the family board
+function queueScores() {
+  if (!Family.on) return;
+  for (const k in prefs.board) if (/^[0-2][nh]$/.test(k) && Array.isArray(prefs.board[k])) for (const r of prefs.board[k]) if (!r.up) { r.up = 1; r.id = r.id || newId(); prefs.queue.push({ k, id: r.id, n: r.n, t: r.t }); }
+  save();
+}
+const sendScores = () => Family.send(prefs, save);
 function saveScore() {
   if (!S.placed) return; S.placed = false;
-  const list = boardFor(S.mission, prefs.hard), row = { n: prefs.tag, t: S.time }; list.push(row); list.sort((a, b) => b.t - a.t); list.length = Math.min(5, list.length);
-  save(); scores(row);
+  const list = boardFor(S.mission, prefs.hard), row = { n: prefs.tag, t: S.time, id: newId() }; list.push(row); queueScores();
+  list.sort((a, b) => b.t - a.t); list.length = Math.min(5, list.length); save(); scores(row);
 }
-function scores(mark) {
-  $('boards').replaceChildren(...MISSIONS.flatMap((m, i) => [false, true].map(hard => {
-    const box = document.createElement('div'), h = document.createElement('h3'), ol = document.createElement('ol'), list = boardFor(i, hard);
-    h.textContent = `Mission ${i + 1} ${hard ? 'hard' : 'normal'}`;
-    for (let n = 0; n < 5; n++) { const li = document.createElement('li'), r = list[n]; li.textContent = r ? `${r.n} ${clock(r.t)}` : '--- -:--'; if (r && r === mark) li.className = 'mark'; ol.append(li); }
+const BOARDS = ['0n', '0h', '1n', '1h', '2n', '2h'];
+let view = 0;
+function fillBoards(title, lists, mark, dev) {
+  $('scoresTitle').textContent = title;
+  $('viewFam').setAttribute('aria-pressed', !dev); $('viewDev').setAttribute('aria-pressed', !!dev);
+  $('boards').replaceChildren(...BOARDS.map((k, i) => {
+    const box = document.createElement('div'), h = document.createElement('h3'), ol = document.createElement('ol');
+    h.textContent = `Mission ${+k[0] + 1} ${k[1] === 'h' ? 'hard' : 'normal'}`;
+    for (let n = 0; n < 5; n++) { const li = document.createElement('li'), r = lists[i][n]; li.textContent = r ? `${r.n} ${clock(r.t)}` : '--- -:--'; if (r && mark && r.id === mark.id) li.className = 'mark'; ol.append(li); }
     box.append(h, ol); return box;
-  })));
+  }));
+}
+const deviceLists = () => BOARDS.map(k => boardFor(+k[0], k[1] === 'h'));
+function showDevice(mark, title) { view++; fillBoards(title || (Family.on ? 'This device' : 'Best times'), deviceLists(), mark, true); }
+async function showFamily(mark) {
+  const me = ++view; fillBoards('Loading...', BOARDS.map(() => []), null);
+  try {
+    let stuck = false; await sendScores().catch(() => { stuck = true; });
+    const lists = await Promise.all(BOARDS.map(k => Family.top(k)));
+    if (me === view) fillBoards(stuck ? 'Your score will send later' : 'Family best times', lists, mark);
+  } catch (e) { if (me === view) showDevice(mark, 'No connection: this device'); }
+}
+let lastMark = null;
+function scores(mark) {
+  lastMark = mark || null; $('viewFam').hidden = $('viewDev').hidden = !Family.on;
+  if (Family.on) showFamily(lastMark); else showDevice(lastMark);
   go('title', 'scores'); if (mark) Sound.play('menu');
 }
 
@@ -795,7 +823,7 @@ function look() {
 const tap = (id, fn) => $(id).addEventListener('click', () => { Sound.unlock(); fn(); });
 const set = o => { Object.assign(prefs, o); save(); look(); Sound.fx('gift'); };
 const choose = m => { S.mission = m; look(); go('brief', 'brief'); };
-tap('toBrief', () => choose(0)); tap('toBrief2', () => choose(1)); tap('toBrief3', () => choose(2)); tap('scoresBtn', () => scores()); tap('scoresBack', () => go('title', 'title')); tap('briefBack', () => go('title', 'title')); tap('saveTag', saveScore);
+tap('toBrief', () => choose(0)); tap('toBrief2', () => choose(1)); tap('toBrief3', () => choose(2)); tap('scoresBtn', () => scores()); tap('viewFam', () => showFamily(lastMark)); tap('viewDev', () => showDevice(lastMark)); tap('scoresBack', () => go('title', 'title')); tap('briefBack', () => go('title', 'title')); tap('saveTag', saveScore);
 [0, 1, 2].forEach(i => { tap('up' + i, () => tagTurn(i, 1)); tap('dn' + i, () => tagTurn(i, -1)); });
  tap('startBtn', startMission); tap('retryBtn', startMission); tap('againBtn', toTitle);
 tap('hairBtn', () => set({ hair: (prefs.hair + 1) % HAIRS.length })); tap('skinBtn', () => set({ skin: (prefs.skin + 1) % SKINS.length }));
@@ -811,6 +839,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 window.SPY = { hookNear, lampHint, S, input, step, draw, enterZone, startMission, tile, prefs };
+queueScores(); sendScores().catch(() => {}); addEventListener('online', () => sendScores().catch(() => {}));
 look(); fit(); show(null);
 document.fonts.load('8px "Press Start 2P"').finally(() => requestAnimationFrame(t => { last = t; frame(t); }));
 }
