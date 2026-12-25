@@ -37,8 +37,8 @@ const Sound = (() => {
   const GR = [0,7,7,5, 3,2,0,-2, 0,2,3,5, 7,_,_,0, 0,7,7,5, 3,2,0,-2, 0,2,3,5, 7,_,_,7, 8,5,7,8, 10,12,7,5, 3,0,2,3, 5,_,3,5, 7,8,10,12, 7,5,3,2, 0,_,3,2, 0,_,_,_];
   const GRoots = [0,0,0,-5,0,0,0,-5,-4,-2,0,5,3,-5,0,0];
   function play(name, z = 0) {
-    const zone = z % 4;
-    song = name ? { name, zone, second: z > 3, key: [57, 55, 59, 57][zone], bpm: name === 'boss' ? 176 : name === 'win' ? 168 : name === 'menu' ? 112 : [132, 140, 132, 148][zone] } : null;
+    const zone = z % 4, third = z > 7 && name !== 'win';
+    song = name ? { name, zone, second: z > 3, third, key: [57, 55, 59, 57][zone], bpm: third ? (name === 'boss' ? 204 : 178) : name === 'boss' ? 176 : name === 'win' ? 168 : name === 'menu' ? 112 : [132, 140, 132, 148][zone] } : null;
     step = 0; if (ac) next = ac.currentTime + .08;
   }
   function tick() {
@@ -47,6 +47,7 @@ const Sound = (() => {
     while (next < ac.currentTime + .15) { note(step++, next); next += 30 / song.bpm * (api.hurry ? .8 : 1); }
   }
   function note(i, t) {
+    if (song.third) return note3(i, t);
     if (song.second && song.name !== 'win') return note2(i, t);
     const win = song.name === 'win', k = song.key, e = i % 8;
     const bar = Math.floor(i / 8) % (win ? 8 : 16), tune = win || bar >= 8;
@@ -72,7 +73,19 @@ const Sound = (() => {
     if (song.name === 'boss' && e % 4 === 0) tone('sine', 120, t, .12, .5, 45);
   }
 
+  // "Carol of the Bells" (Leontovych, 1916, public domain), in three-four time, for the finale
+  const CB = [3,_,2,3,0,_], CB2 = [[7,_,7,7,5,3],[5,_,5,5,3,2],[3,_,3,3,2,0],[2,_,0,2,-5,_]], CR = [0,-2,-4,-5];
+  function note3(i, t) {
+    const k = song.key, e = i % 6, bar = Math.floor(i / 6) % 16, d = CB[e], r = CR[bar % 4];
+    if (d !== null) tone('square', hz(k + 12 + d), t, .2, .07);
+    if (bar >= 8) { const m = CB2[bar % 4][e]; if (m !== null) tone('sawtooth', hz(k + 12 + m), t, .22, .05); }
+    if (e === 0 || e === 3 || song.name === 'boss') tone('triangle', hz(k - 12 + r), t, e ? .16 : .3, .45);
+    noise(t, .03, e % 2 ? .06 : .15, 8000); if (e === 4) noise(t, .1, .22, 1800);
+    if (e === 0) tone('sine', 120, t, .12, .5, 45);
+  }
+
   const FX = {
+    bang: t => { noise(t, .3, .8, 420); tone('sine', 180, t, .25, .5, 40); }, beep: t => tone('square', 1760, t, .05, .09), toss: t => tone('triangle', 300, t, .16, .3, 700), beam: t => { tone('sawtooth', 900, t, .5, .12, 200); noise(t, .5, .2, 3000); },
     hook: t => { tone('square', 700, t, .12, .1, 1700); noise(t, .05, .2, 4000); }, bump: t => { tone('square', 330, t, .1, .14, 520); }, tink: t => tone('triangle', 2100, t, .08, .2),
     jump: t => tone('square', 260, t, .16, .12, 620), shoot: t => { tone('square', 1100, t, .1, .08, 300); noise(t, .06, .15, 5000); },
     hit: t => noise(t, .12, .4, 1400), poof: t => { noise(t, .25, .5, 900); tone('square', 500, t, .2, .1, 90); },

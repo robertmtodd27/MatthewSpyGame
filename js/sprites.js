@@ -65,6 +65,9 @@ function buildHero(hair, skin) {
   }
 }
 
+// Agent Zero: the hero's own shape, in ice colours
+const ZERO = (() => { const pal = { ...PAL, H: '#eef4ff', h: '#b9cdf0', S: '#9ed6ee', s: '#6fa9cc', N: '#e6ecfa', n: '#a9b8dc', W: '#ff5a5a', R: '#10122b', M: '#2a4a7a' }, o = {}; for (const k in LEGS) { const r = sprite([...HEAD, ...BODY, ...LEGS[k]], pal, '#0b0d24'), l = flip(r); o[k] = { r, l, wr: whiten(r), wl: whiten(l) }; } return o; })();
+
 const HAT = sprite(['......RRRR......', '....RRRRRRRR....', '.WWRRRRRRRRRR...', '.WW.WWWWWWWWWW..', '....WWWWWWWWWW..']);
 
 const SPR = {
@@ -88,6 +91,11 @@ const SPR = {
     '..KKWWWWWWKK..', '..KKWWWWWWKK..', '..K.WWWWWW.K..', '....WWWWWW....', '...OOO..OOO...']),
   slide: pair([
     '..................', '..KKKKKKKKKKKKK...', '.KKKKKKKKKKKWWWK..', 'KKNNKKKKKKKRRRRRR.', 'OOKWWWWWWKKKWKWOO.', 'OO.WWWWWWWWKWWWOOO', '....WWWWWWWWWW....']),
+  storm: sprite(['...CCCCCC..', 'EEEEEEEEEEW', 'EcccccccccW', 'EEEEEEEEEEW', '...CCCCCC..', '.EE..ee....', '.EE..ee....']),
+  gold: sprite(['...........', 'YYYYYYYYYYW', 'YWWWWWWYYYW', 'yYYYYYYYYYy', '.YYy.y.....', '.YYyyy.....', '.YYy.......']),
+  ammo: sprite(['....YY...', '...CCCC..', '..CCWCCC.', '.CWCCCCCc', '.CCCCCCCc', '.CCCCCCcc', '..CCCCcc.', '...cccc..']),
+  bomb: sprite(['..YY..', '.CCCC.', 'CWCCCc', 'CCCCCc', '.Cccc.']),
+  zbomb: sprite(['..YY..', '.RRRR.', 'RWRRRr', 'RRRRRr', '.Rrrr.']),
   star: sprite([
     '.........YY.........', '.........YY.........', '........YYYY........', '........YWWY........', '.......YYWWYY.......', '.......YWWWWY.......', 'YYYYYYYYWWWWYYYYYYYY', '.YYYWWWWWWWWWWWWYYY.',
     '...YYWWKWWWWKWWYY...', '....YYWKWWWWKWYY....', '.....YWWWWWWWWY.....', '.....YWWKKKKWWY.....', '....YYWWWWWWWWYY....', '....YWWWYYYYWWWY....', '...YYWYYY..YYYWYY...', '...YYYY......YYYY...', '..YYY..........YYY..']),
@@ -149,6 +157,31 @@ const BOSS2 = (() => {
   return { r: c, w: whiten(c) };
 })();
 
+// Captain Cracker, the Snow Tank and Agent Zero's mech
+const rectArt = (w, h, fn) => { const c = mk(w, h), g = c.getContext('2d'); fn((k, x, y, ww, hh) => { g.fillStyle = PAL[k] || k; g.fillRect(x, y, ww, hh); }); const l = flip(c); return { r: c, l, wr: whiten(c), wl: whiten(l) }; };
+const CRACK = [0, 1].map(f => rectArt(46, 50, q => {
+  q('K', 9, 0, 22, 13); q('N', 11, 1, 18, 9); q('Y', 11, 9, 18, 3); q('Y', 18, 3, 4, 4);          // shako
+  q('K', 8, 12, 24, 14); q('S', 10, 13, 20, 7); q('K', 16, 14, 4, 4); q('K', 24, 14, 4, 4); q('R', 17, 15, 2, 2); q('R', 25, 15, 2, 2); // face
+  q('W', 10, 19, 20, 6); for (let i = 0; i < 5; i++) q('K', 13 + i * 3, 20, 1, 4);
+  q('K', 5, 25, 30, 16); q('r', 7, 26, 26, 14); q('R', 9, 26, 22, 12); q('Y', 19, 26, 2, 12); for (const y of [28, 32, 36]) q('Y', 13, y, 14, 1);
+  q('Y', 5, 25, 7, 3); q('Y', 28, 25, 7, 3); q('K', 2, 28, 7, 12); q('r', 3, 29, 5, 8);
+  const a = f ? 3 : 0; q('K', 9 - a, 40, 10, 10); q('W', 11 - a, 40, 6, 5); q('K', 21 + a, 40, 10, 10); q('W', 23 + a, 40, 6, 5);
+}));
+const SHIELD = rectArt(10, 34, q => { q('K', 0, 0, 10, 34); q('Y', 1, 1, 8, 32); q('R', 2, 3, 6, 28); q('W', 4, 8, 2, 18); q('W', 2, 15, 6, 3); });
+const TANK = [0, 1].map(f => rectArt(66, 44, q => {
+  q('K', 44, 12, 22, 9); q('E', 45, 14, 20, 5); q('e', 60, 12, 5, 9);                              // barrel
+  q('K', 17, 4, 32, 18); q('W', 19, 6, 28, 14); q('L', 19, 16, 28, 4); q('K', 25, 0, 14, 6); q('E', 27, 1, 10, 4);
+  q('K', 24, 9, 18, 6); q('#ff5a4a', 27, 10, 4, 4); q('#ff5a4a', 35, 10, 4, 4);                    // angry eyes
+  q('K', 2, 20, 60, 14); q('L', 4, 21, 56, 11); q('W', 4, 21, 56, 5); for (const x of [8, 20, 32, 44, 54]) q('e', x, 28, 2, 2);
+  q('K', 0, 31, 64, 13); q('e', 2, 33, 60, 9); for (let i = 0; i < 5; i++) { q('K', 4 + i * 12, 34, 8, 7); q('E', 6 + i * 12, 35, 4, 5); } for (let i = 0; i < 8; i++) q('K', 3 + i * 8 + f * 4, 42, 4, 2);
+}));
+const MECH = [0, 1].map(f => rectArt(64, 60, q => {
+  q('K', 20, 0, 24, 22); q('#bfeeff', 22, 2, 20, 18);                                              // cockpit; Zero is drawn inside
+  q('K', 8, 20, 48, 22); q('#e6ecfa', 10, 22, 44, 18); q('#a9b8dc', 10, 34, 44, 6); q('K', 25, 25, 14, 12); q('C', 27, 27, 10, 8); q('W', 30, 29, 4, 4); q('#ff5a4a', 13, 25, 7, 3); q('#ff5a4a', 44, 25, 7, 3);
+  q('K', 0, 22, 11, 22); q('#a9b8dc', 2, 24, 7, 18); q('K', 50, 24, 14, 12); q('E', 52, 26, 11, 8); q('C', 60, 28, 4, 4); // arm, freeze cannon
+  const a = f ? 0 : 2, b = 2 - a; q('K', 13, 41, 14, 19 - a); q('E', 15, 42, 10, 8); q('#e6ecfa', 13, 52 - a, 13, 6); q('K', 37, 41, 14, 19 - b); q('E', 39, 42, 10, 8); q('#e6ecfa', 38, 52 - b, 13, 6);
+}));
+
 // Puzzle symbols: each has its own shape as well as its own colour
 const SYMBOLS = [
   sprite(['...YY...', '...YY...', 'YYYYYYYY', '.YYYYYY.', '..YYYY..', '.YYYYYY.', '.YY..YY.'], PAL, null),
@@ -169,6 +202,10 @@ const LOOK = [
   { sky: ['#17133a', '#2a1c52', '#46286a', '#70367a', '#a84a78', '#e8806c'], body: '#2c7a58', dark: '#1c573d', cap: '#ffffff', cap2: '#ffd34d', snow: 2, move: 5 },
   { sky: ['#2a1c4c', '#302056', '#362460', '#3c286a', '#422c74', '#48307e'], body: '#7a68b8', dark: '#584a92', cap: '#ffd34d', cap2: '#c98a1b', snow: 0 },
   { sky: ['#1b2338', '#252f4a', '#313e5e', '#415173', '#556788', '#70839f'], body: '#7587a6', dark: '#55647f', cap: '#ffffff', cap2: '#5fe3ff', snow: 2, move: 1.5 },
+  { sky: ['#0a1838', '#10244e', '#173468', '#234a82', '#38669a', '#6391b4'], body: '#8a5f42', dark: '#64422d', cap: '#ffffff', cap2: '#c3d6ee', snow: 1 },
+  { sky: ['#1c1216', '#22161a', '#291a1e', '#301f21', '#382425', '#402a29'], body: '#5f4a48', dark: '#432f32', cap: '#e88a3c', cap2: '#8c4a24', snow: 0 },
+  { sky: ['#4d8cab', '#5796b4', '#62a1bd', '#6dabc5', '#79b5cd', '#86bfd5'], body: '#dbe7f2', dark: '#a7bace', cap: '#22b8d8', cap2: '#157c9c', snow: 0 },
+  { sky: ['#120a24', '#220f32', '#3a1440', '#5c1c48', '#8c2c4a', '#c85048'], body: '#4a3a62', dark: '#33264a', cap: '#ffd34d', cap2: '#b8761e', snow: 1 },
 ];
 
 function buildTiles(z) {
@@ -183,17 +220,23 @@ function buildTiles(z) {
     if (z === 5) { q(g, '#3c9a70', 0, 0, 16, 1); q(g, L.dark, 0, 14, 16, 2); q(g, '#10122b', 2, 3, 12, 8); q(g, '#ffd76a', 3, 4, 10, 6); q(g, '#fff3b0', 4, 5, 3, 2); q(g, '#ffd34d', 0, 13, 16, 1); }
     if (z === 6) { q(g, L.dark, 0, 0, 16, 1); q(g, L.dark, 0, 0, 1, 16); q(g, '#9a8ad8', 1, 1, 15, 1); q(g, '#ffd34d', 7, 7, 3, 3); q(g, L.dark, 8, 10, 1, 1); }
     if (z === 7) { q(g, L.dark, 0, 0, 16, 1); q(g, L.dark, 0, 0, 1, 16); q(g, '#94a6c4', 1, 1, 15, 1); q(g, L.dark, 4, 5, 9, 1); q(g, L.dark, 4, 8, 9, 1); q(g, L.dark, 4, 11, 9, 1); }
+    if (z === 8) { q(g, L.dark, 0, 5, 16, 1); q(g, L.dark, 0, 11, 16, 1); q(g, L.dark, 10, 0, 1, 5); q(g, L.dark, 4, 6, 1, 5); q(g, L.dark, 12, 12, 1, 4); q(g, '#a87a58', 0, 6, 4, 1); }
+    if (z === 9) { q(g, L.dark, 2, 3, 5, 3); q(g, '#1c1216', 9, 8, 5, 4); q(g, '#7d6664', 9, 7, 4, 1); q(g, L.dark, 3, 12, 4, 2); q(g, '#7d6664', 2, 2, 4, 1); }
+    if (z === 10) { q(g, L.dark, 0, 0, 16, 1); q(g, L.dark, 0, 0, 1, 16); q(g, '#ffffff', 1, 1, 15, 2); q(g, L.dark, 12, 12, 2, 2); }
+    if (z === 11) { q(g, L.dark, 0, 7, 16, 1); q(g, L.dark, 0, 15, 16, 1); q(g, L.dark, 8, 0, 1, 7); q(g, L.dark, 2, 8, 1, 7); q(g, '#64507f', 0, 0, 8, 1); q(g, '#64507f', 3, 8, 13, 1); }
     if (z === 3) { q(g, L.dark, 0, 15, 16, 1); q(g, L.dark, 15, 0, 1, 16); q(g, '#9be0f5', 2, 3, 5, 1); q(g, '#9be0f5', 3, 5, 2, 1); q(g, L.dark, 9, 10, 4, 1); }
   };
   const cap = g => {
+    if (z > 8) { q(g, L.cap2, 0, 0, 16, 5); q(g, L.cap, 0, 0, 16, 3); }
     if (z === 6) { q(g, L.cap2, 0, 0, 16, 5); q(g, L.cap, 0, 0, 16, 3); q(g, '#fff3b0', 2, 1, 5, 1); }
-    if (z === 0 || z === 3 || z === 4 || z === 5 || z === 7) { q(g, L.cap2, 0, 0, 16, 6); q(g, L.cap, 0, 0, 16, 4); q(g, L.cap, 2, 4, 4, 1); q(g, L.cap2, 9, 6, 4, 2); }
+    if (z === 0 || z === 3 || z === 4 || z === 5 || z === 7 || z === 8) { q(g, L.cap2, 0, 0, 16, 6); q(g, L.cap, 0, 0, 16, 4); q(g, L.cap, 2, 4, 4, 1); q(g, L.cap2, 9, 6, 4, 2); }
     if (z === 1) { q(g, L.cap2, 0, 0, 16, 5); for (let i = 0; i < 16; i += 8) { q(g, L.cap, i, 0, 4, 5); } q(g, '#5b2a16', 0, 5, 16, 1); }
     if (z === 2) { q(g, L.cap, 0, 0, 16, 4); for (let y = 0; y < 4; y++) { q(g, L.cap2, 3 - y, y, 4, 1); q(g, L.cap2, 11 - y, y, 4, 1); } q(g, '#2a2f45', 0, 4, 16, 1); }
   };
   T.body = make(body);
   T.top = make(g => { body(g); cap(g); });
   T.plat = make(g => { q(g, L.dark, 0, 0, 16, 8); q(g, L.body, 0, 0, 16, 6); cap(g); q(g, '#10122b', 0, 8, 16, 1); });
+  T.trap = make(g => { q(g, '#10122b', 0, 0, 16, 9); q(g, '#8d97b5', 0, 1, 16, 6); q(g, '#ff8b2e', 0, 1, 16, 2); for (let x = 0; x < 16; x += 6) q(g, '#10122b', x, 1, 3, 2); q(g, '#5a6386', 0, 6, 16, 1); });
   T.spike = make(g => { for (const x of [0, 8]) for (let i = 0; i < 10; i++) { const w = Math.max(1, Math.round(i * .8)); q(g, z === 2 ? '#ff5a4a' : '#eaffff', x + 4 - (w >> 1), 6 + i, w, 1); q(g, '#3a86b8', x + 4 + (w >> 1), 6 + i, 1, 1); } });
   T.belt = [0, 1, 2, 3].map(k => make(g => { body(g); q(g, '#2a2f45', 0, 0, 16, 7); q(g, '#8d97b5', 0, 0, 16, 1); for (let i = -8; i < 16; i += 8) { q(g, '#ffd34d', i + k * 2, 2, 3, 1); q(g, '#ffd34d', i + k * 2 + 2, 3, 3, 1); q(g, '#ffd34d', i + k * 2, 4, 3, 1); } }));
   return T;
@@ -207,7 +250,7 @@ function buildBG(z) {
   const band = H / 6;
   L.sky.forEach((c, i) => {
     q(F, c, 0, i * band, W, band + 1);
-    if (i && z !== 1 && z !== 2 && z !== 6) for (let x = 0; x < W; x += 4) { q(F, c, x, i * band - 2, 2, 2); q(F, c, x + 2, i * band - 6, 1, 1); }
+    if (i && z !== 1 && z !== 2 && z !== 6 && z !== 9 && z !== 10) for (let x = 0; x < W; x += 4) { q(F, c, x, i * band - 2, 2, 2); q(F, c, x + 2, i * band - 6, 1, 1); }
   });
   const pine = (g, x, base, s, c, c2) => { for (let i = 0; i < s; i++) { const w = 2 + ((i % 8) + (i >> 3) * 3) * 1.4 | 0; q(g, i % 8 < 2 && c2 ? c2 : c, x - (w >> 1), base - s + i, w, 1); } q(g, c, x - 1, base, 3, 4); };
   const ridge = (g, c, base, amp, f, snow) => { for (let x = 0; x < W; x++) { const a = x / W * Math.PI * 2; const y = base - Math.abs(Math.sin(a * f)) * amp - Math.sin(a * f * 3 + 1) * amp * .18; q(g, c, x, y, 1, H); if (snow && y < base - amp * .55) q(g, snow, x, y, 1, 6 + ((x * 7) % 5)); } };
@@ -236,6 +279,33 @@ function buildBG(z) {
     for (let y = 0; y < H; y += 24) for (let x = 0; x < W; x += 32) { q(F, '#241742', x, y, 1, 24); q(F, '#241742', x, y, 32, 1); q(F, '#5a4296', x + 15, y + 11, 2, 2); }
     for (const x0 of [90, 346]) { for (const [r, c] of [[50, '#1c1236'], [46, '#8a7ac0'], [38, '#5f5096'], [30, '#8a7ac0'], [26, '#6e5fa8']]) for (let i = -r; i <= r; i++) { const w = Math.sqrt(r * r - i * i) | 0; q(M, c, x0 - w, 92 + i, w * 2, 1); } for (let a = 0; a < 8; a++) q(M, '#ffd34d', x0 + Math.cos(a * Math.PI / 4) * 42 - 2, 92 + Math.sin(a * Math.PI / 4) * 42 - 2, 4, 4); q(M, '#ffd34d', x0 - 20, 90, 40, 4); q(M, '#ffd34d', x0 - 2, 72, 4, 40); }
     for (let x = 10; x < W; x += 128) { for (let r = 0; r < 4; r++) for (let i = 0; i <= 5 - r; i++) { q(N, '#c98a1b', x + i * 13 + r * 6, 152 - r * 7, 12, 6); q(N, '#ffd34d', x + i * 13 + r * 6 + 1, 152 - r * 7, 10, 3); } q(N, '#1c1236', x - 6, 158, 94, 4); }
+  }
+  if (z === 8) {
+    for (let i = 0; i < 80; i++) q(F, '#ffffff', R() * W, R() * 90, 1, 1);
+    for (let i = -24; i <= 24; i++) { const w = Math.sqrt(576 - i * i) | 0; q(F, '#e6eeff', 300 - w, 52 + i, w * 2, 1); }
+    q(M, '#2b5078', 0, 160, W, 60); for (let i = 0; i < 60; i++) q(M, '#6d9cc4', R() * W, 164 + R() * 40, 8 + R() * 10 | 0, 1);
+    for (const x of [40, 290]) { q(M, '#14243f', x, 134, 130, 28); q(M, '#8c2c3c', x + 4, 152, 122, 8); q(M, '#22385c', x + 78, 110, 36, 24); q(M, '#ffd76a', x + 84, 116, 6, 5); q(M, '#ffd76a', x + 98, 116, 6, 5); q(M, '#8c2c3c', x + 90, 92, 12, 18); for (let i = 0; i < 4; i++) q(M, ['#a8503c', '#3a7a6a', '#b88a3a'][i % 3], x + 8 + i * 16, 122, 15, 12); }
+    for (const x of [20, 270]) { q(N, '#101c34', x, 60, 8, 150); q(N, '#101c34', x - 20, 60, 110, 6); for (let i = 0; i < 9; i++) q(N, '#101c34', x + 8 + i * 9, 66 + (i % 2) * 5, 9, 2); q(N, '#101c34', x + 80, 66, 2, 34); q(N, '#ffd34d', x + 74, 100, 14, 8); }
+    for (let x = 130; x < W; x += 190) { q(N, '#16284a', x, 146, 60, 70); q(N, '#ffffff', x - 3, 142, 66, 5); q(N, '#ffd76a', x + 10, 158, 12, 10); q(N, '#ffd76a', x + 38, 158, 12, 10); }
+  }
+  if (z === 9) {
+    for (let i = 0; i < 160; i++) q(F, R() < .5 ? '#1a1014' : '#4a3230', R() * W, R() * H, 4 + R() * 12 | 0, 3);
+    for (let x = 0; x < W; x += 6) { const h = 10 + Math.abs(Math.sin(x / 23)) * 26 + R() * 8 | 0; q(M, '#140c10', x, 0, 6, h); }
+    for (let x = 30; x < W; x += 128) { q(M, '#5a3c26', x, 30, 8, 190); q(M, '#5a3c26', x + 80, 30, 8, 190); q(M, '#74502f', x - 6, 30, 100, 9); q(M, '#8c623c', x - 6, 30, 100, 2); }
+    for (let x = 70; x < W; x += 128) { q(N, '#2a1a1a', x, 0, 1, 48); N.globalAlpha = .14; for (const r of [26, 18, 10]) for (let i = -r; i <= r; i++) { const w = Math.sqrt(r * r - i * i) | 0; q(N, '#ffb04a', x - w, 54 + i, w * 2, 1); } N.globalAlpha = 1; q(N, '#10080a', x - 4, 47, 9, 13); q(N, '#ffd76a', x - 2, 50, 5, 7); }
+    for (let x = 10; x < W; x += 170) { q(N, '#2a1c20', x, 150, 48, 20); q(N, '#46343a', x, 150, 48, 3); for (let i = 0; i < 6; i++) q(N, '#0c080a', x + 3 + i * 7, 143 + (i % 2) * 2, 8, 7); q(N, '#10080a', x + 6, 168, 9, 9); q(N, '#10080a', x + 32, 168, 9, 9); }
+  }
+  if (z === 10) {
+    for (let x = 0; x < W; x += 64) { q(F, '#4682a0', x, 0, 1, H); q(F, '#9ccfe0', x + 1, 0, 1, H); } for (const y of [40, 120]) q(F, '#4682a0', 0, y, W, 1);
+    for (let x = 24; x < W; x += 128) { q(M, '#2b5d78', x, 56, 34, 100); q(M, '#8ff0ff', x + 4, 62, 26, 84); q(M, '#d6fbff', x + 7, 64, 4, 80); for (let i = 0; i < 8; i++) q(M, '#ffffff', x + 12 + R() * 14, 68 + R() * 70, 3, 3); q(M, '#1d4760', x - 3, 52, 40, 6); q(M, '#1d4760', x - 3, 146, 40, 10); }
+    for (let x = 80; x < W; x += 128) { q(N, '#265a76', x, 90, 52, 34); q(N, '#0f3044', x + 3, 93, 46, 24); for (let i = 0; i < 20; i++) q(N, '#ff8b9a', x + 5 + i * 2, 105 + Math.sin(i * .9 + x) * 7, 2, 2); q(N, '#265a76', x + 23, 124, 6, 90); }
+    q(N, '#3a7696', 0, 14, W, 8); q(N, '#9ccfe0', 0, 15, W, 2);
+  }
+  if (z === 11) {
+    for (let i = 0; i < 90; i++) q(F, '#ffd9e0', R() * W, R() * 120, 1, 1);
+    const disc = (x0, y0, r, c) => { for (let i = -r; i <= r; i++) { const w = Math.sqrt(r * r - i * i) | 0; q(M, c, x0 - w, y0 + i, w * 2, 1); } };
+    for (const x0 of [128, 384]) { disc(x0, 96, 62, '#1c0f2e'); disc(x0, 96, 57, '#b8761e'); disc(x0, 96, 52, '#ffe9b0'); for (let a = 0; a < 12; a++) q(M, '#1c0f2e', x0 + Math.cos(a * Math.PI / 6) * 45 - 2, 96 + Math.sin(a * Math.PI / 6) * 45 - 2, 4, 4); q(M, '#1c0f2e', x0 - 2, 56, 4, 42); for (let i = 0; i < 26; i++) q(M, '#1c0f2e', x0 - 1 - i * .28, 96 - i, 4, 1); disc(x0, 96, 5, '#e0304a'); }
+    for (let x = 0; x < W; x += 85) { q(N, '#1c0f2e', x, 0, 9, H); q(N, '#38204a', x + 1, 0, 2, H); } for (let x = 0; x < W; x += 16) q(N, '#1c0f2e', x, 176 + (x / 16 % 2) * 6, 16, 50);
   }
   if (z === 7) {
     ridge(M, '#34435f', 160, 60, 2.5, '#a8b8d0');
